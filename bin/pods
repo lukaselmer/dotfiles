@@ -1,0 +1,7 @@
+# defaults read /Library/Preferences/com.apple.Bluetooth | grep BatteryPercent
+
+case=$(/usr/libexec/PlistBuddy /Library/Preferences/com.apple.Bluetooth.plist -c "print DeviceCache:f8-4d-89-10-09-2e:BatteryPercentCase" | xargs)
+left=$(/usr/libexec/PlistBuddy /Library/Preferences/com.apple.Bluetooth.plist -c "print DeviceCache:f8-4d-89-10-09-2e:BatteryPercentLeft" | xargs)
+right=$(/usr/libexec/PlistBuddy /Library/Preferences/com.apple.Bluetooth.plist -c "print DeviceCache:f8-4d-89-10-09-2e:BatteryPercentRight" | xargs)
+
+echo {left: $left, right: $right, case: $case}
