@@ -46,6 +46,7 @@
 [user]
 	name = Lukas Elmer
 	email = lukas.elmer@gmail.com
+	signingkey = 2D0672D84E358696
 [tag]
 	sort = version:refname
 [filter "lfs"]

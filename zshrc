@@ -11,14 +11,14 @@ for function in ~/.zsh/functions/*; do
 done
 
 # modify the prompt to contain git branch name if applicable
-git_prompt_info() {
-  current_branch=$(git current-branch 2> /dev/null)
-  if [[ -n $current_branch ]]; then
-    echo " %{$fg_bold[green]%}$current_branch%{$reset_color%}"
-  fi
-}
-setopt promptsubst
-export PS1='${SSH_CONNECTION+"%{$fg_bold[green]%}%n@%m:"}%{$fg_bold[blue]%}%c%{$reset_color%}$(git_prompt_info) %# '
+# git_prompt_info() {
+#   current_branch=$(git current-branch 2> /dev/null)
+#   if [[ -n $current_branch ]]; then
+#     echo " %{$fg_bold[green]%}$current_branch%{$reset_color%}"
+#   fi
+# }
+# setopt promptsubst
+# export PS1='${SSH_CONNECTION+"%{$fg_bold[green]%}%n@%m:"}%{$fg_bold[blue]%}%c%{$reset_color%}$(git_prompt_info) %# '
 
 # auto completion will be handled by oh my zsh
 # load our own completion functions
@@ -121,33 +121,33 @@ complete -F __start_kubectl k
 #   source $function
 # done
 #PROMPT=' ${ret_status}%{$fg_bold[green]%}%p %{$fg[cyan]%}%c %{$fg_bold[blue]%}$(git_prompt_info)%{$fg_bold[blue]%} % %{$reset_color%}'
-DEFAULT_USER=lukas
+DEFAULT_USER=lukaselmer
 setopt SHARE_HISTORY
 setopt EXTENDED_HISTORY
 # general
-export ARCHFLAGS="-arch x86_64"
+# export ARCHFLAGS="-arch x86_64"
 export MANPATH="/usr/local/man:$MANPATH"
 export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 export FIREFOX_BIN="/Applications/Firefox.app/Contents/MacOS/firefox-bin"
-export PGDATA=/usr/local/var/postgres
+# export PGDATA=/usr/local/var/postgres
 export LC_CTYPE=en_US.UTF-8
 export LANGUAGE="en_US.UTF-8"
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
-export EDITOR=vim
-export VISUAL=vim
-export GIT_EDITOR=vim
-export BLAS=/usr/local/opt/openblas/lib/libopenblas.a
-export LAPACK=/usr/local/opt/openblas/lib/libopenblas.a
-export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
+export EDITOR=code
+export VISUAL=code
+export GIT_EDITOR=code
+# export BLAS=/usr/local/opt/openblas/lib/libopenblas.a
+# export LAPACK=/usr/local/opt/openblas/lib/libopenblas.a
+# export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
 #export PYENV_ROOT="$HOME/.pyenv"
 export PYTHONDONTWRITEBYTECODE=1
 # general path adjustments
 export PATH="$HOME/.bin:$PATH"
 export PATH="/usr/local/bin:$PATH"
 export PATH="$HOME/.scripts:$PATH"
-export ANDROID_SDK=$HOME/Library/Android/sdk
-export PATH=$ANDROID_SDK/emulator:$ANDROID_SDK/tools:$PATH
+# export ANDROID_SDK=$HOME/Library/Android/sdk
+# export PATH=$ANDROID_SDK/emulator:$ANDROID_SDK/tools:$PATH
 # export PATH="$PYENV_ROOT/bin:$PATH"
 # export PATH="$HOME/.rbenv/bin:$PATH"
 # export PATH="$PATH:/usr/local/opt/coreutils/libexec/gnubin"
@@ -158,11 +158,18 @@ export PATH=$ANDROID_SDK/emulator:$ANDROID_SDK/tools:$PATH
 # ruby / rbenv
 # eval "$(rbenv init - zsh --no-rehash)"
 # asdf (ruby, node, java, ... version manager)
-. $HOME/.asdf/asdf.sh
-. $HOME/.asdf/completions/asdf.bash
+
+# TODO: activate?
+
+# . $HOME/.asdf/asdf.sh
+# . $HOME/.asdf/completions/asdf.bash
+# autoload -U add-zsh-hook
+
+
+
 # npm / nvm
 # source ~/.nvm/nvm.sh
-autoload -U add-zsh-hook
+
 # load-nvmrc() {
 #   local node_version="$(nvm version)"
 #   local nvmrc_path="$(nvm_find_nvmrc)"
@@ -194,17 +201,19 @@ eval "$(thefuck --alias)"
 # aliases
 [[ -f ~/.aliases ]] && source ~/.aliases
 
+
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
+
 export PATH="/usr/local/opt/openssl/bin:$PATH"
 export PATH="/usr/local/opt/curl/bin:$PATH"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
+# export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 
 # https://www.whatan00b.com/posts/debugging-a-segfault-from-ansible/
 # https://bugs.python.org/issue30385
-export no_proxy='*'
+# export no_proxy='*'
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
