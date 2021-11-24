@@ -181,7 +181,12 @@ set complete+=kspell
 set diffopt+=vertical
 
 " Use Catpuccin Latte as our default color scheme
-colorscheme catppuccin_latte
+" colorscheme catppuccin_latte
+set ttymouse=sgr
+colorscheme github
+highlight NonText guibg=#060606
+highlight Folded  guibg=#0A0A0A guifg=#9090D0
+set nowrap
 
 " Local config
 if filereadable($HOME . "/.vimrc.local")
