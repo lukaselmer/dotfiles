@@ -1,0 +1,10 @@
+#!/bin/sh
+
+# autojump, but for git branches
+if [ -n "$1" ]; then
+  git rev-parse --is-inside-work-tree > /dev/null
+  git checkout $(git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads/ | fzf -q "$*")
+else
+  echo >&2 Usage: whats-in-port port-number
+  exit 1
+fi
