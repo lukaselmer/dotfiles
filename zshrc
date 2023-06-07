@@ -113,9 +113,10 @@ HIST_STAMPS="yyyy-mm-dd"
 # would be nice: plugins=(github nvm git git-flow nvm lol npm nyan osx screen coffee dircycle encode64 bundler brew gem rails svn rake cp git-extras heroku python autojump)
 # plugins=(asdf git git-flow lol npm nyan osx screen coffee dircycle encode64 bundler gem rails svn rake cp git-extras heroku python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime)
 
+eval $(/opt/homebrew/bin/brew shellenv)
 FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
 
-plugins=(genpass asdf ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn)
+plugins=(genpass asdf ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn rust thefuck vscode)
 # measure time: echo "init" && { time (
 source $ZSH/oh-my-zsh.sh
 complete -F __start_kubectl k
@@ -139,8 +140,8 @@ export LC_CTYPE=en_US.UTF-8
 export LANGUAGE="en_US.UTF-8"
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
-export EDITOR=code
-export VISUAL=code
+export EDITOR="code -w"
+export VISUAL="code -w"
 export GIT_EDITOR=vim
 # export BLAS=/usr/local/opt/openblas/lib/libopenblas.a
 # export LAPACK=/usr/local/opt/openblas/lib/libopenblas.a
@@ -151,6 +152,7 @@ export PYTHONDONTWRITEBYTECODE=1
 export PATH="$HOME/.bin:$PATH"
 export PATH="/usr/local/bin:$PATH"
 export PATH="$HOME/.scripts:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
 # export ANDROID_SDK=$HOME/Library/Android/sdk
 # export PATH=$ANDROID_SDK/emulator:$ANDROID_SDK/tools:$PATH
 # export PATH="$PYENV_ROOT/bin:$PATH"
