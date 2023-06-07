@@ -93,7 +93,8 @@ function findMapping(stdinLines) {
 
 function mappings() {
   return [
-    { needle: 'sts::1742', project: 'default' },
+    { needle: 'sts::174252647481', project: 'trackops-dev' },
+    { needle: 'sts::111790680327', project: 'trackops-prod' },
     { needle: 'sts::6050', project: 'portal' },
   ]
 }
