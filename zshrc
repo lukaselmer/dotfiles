@@ -150,7 +150,7 @@ export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
 export EDITOR="code -w"
 export VISUAL="code -w"
-export GIT_EDITOR=vim
+export GIT_EDITOR="code -w"
 # export BLAS=/usr/local/opt/openblas/lib/libopenblas.a
 # export LAPACK=/usr/local/opt/openblas/lib/libopenblas.a
 # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
