@@ -1,15 +1,18 @@
 firebase-tools
-fkill-cli
 npm
 prettier
 @prettier/plugin-xml
 prettier-plugin-sh
-spoof
 svgo
 turbo
 ts-node
 typescript
-vtop
 yarn
 zx
 http-server
+
+# these would be nice, but not worth the risk / dependencies
+# vtop
+# ts-node
+# spoof
+# fkill-cli
