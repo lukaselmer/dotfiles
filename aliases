@@ -28,3 +28,25 @@ alias watch='watch '
 if [[ -f ~/.aliases.local ]]; then
   source ~/.aliases.local
 fi
+
+
+# Auto-retry `git pull` once on the intermittent FETCH_HEAD race:
+#   "fatal: Cannot rebase onto multiple branches."
+# It happens when a concurrent `git fetch` (e.g. VS Code git.autofetch) rewrites
+# FETCH_HEAD while `git pull --rebase` reads it, so it briefly sees two merge
+# heads. It's harmless: a moment later a retry fast-forwards cleanly.
+# This overrides the oh-my-zsh `gl` alias (git pull) with a thin wrapper.
+unalias gl 2>/dev/null
+gl() {
+  local out status
+  out="$(command git pull "$@" 2>&1)"
+  status=$?
+  print -r -- "$out"
+  if (( status != 0 )) && [[ "$out" == *"Cannot rebase onto multiple branches."* ]]; then
+    print -r -- "gl: transient FETCH_HEAD race detected — retrying git pull once…"
+    sleep 1
+    command git pull "$@"
+    return $?
+  fi
+  return $status
+}

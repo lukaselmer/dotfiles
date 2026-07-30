@@ -1,0 +1,8 @@
+# *.png filter=lfs diff=lfs diff=image merge=lfs -text
+*.png diff=lfs diff=image merge=lfs -text
+*.bmp diff=lfs diff=image merge=lfs -text
+*.gif diff=lfs diff=image merge=lfs -text
+*.heic diff=lfs diff=image merge=lfs -text
+*.jpeg diff=lfs diff=image merge=lfs -text
+*.jpg diff=lfs diff=image merge=lfs -text
+*.svg diff=lfs diff=image merge=lfs -text
