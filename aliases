@@ -38,15 +38,15 @@ fi
 # This overrides the oh-my-zsh `gl` alias (git pull) with a thin wrapper.
 unalias gl 2>/dev/null
 gl() {
-  local out status
+  local out rc
   out="$(command git pull "$@" 2>&1)"
-  status=$?
+  rc=$?
   print -r -- "$out"
-  if (( status != 0 )) && [[ "$out" == *"Cannot rebase onto multiple branches."* ]]; then
+  if (( rc != 0 )) && [[ "$out" == *"Cannot rebase onto multiple branches."* ]]; then
     print -r -- "gl: transient FETCH_HEAD race detected — retrying git pull once…"
     sleep 1
     command git pull "$@"
     return $?
   fi
-  return $status
+  return $rc
 }
