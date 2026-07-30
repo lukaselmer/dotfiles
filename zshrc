@@ -116,7 +116,7 @@ HIST_STAMPS="yyyy-mm-dd"
 eval $(/opt/homebrew/bin/brew shellenv)
 FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
 
-plugins=(genpass asdf ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn rust thefuck vscode)
+plugins=(genpass ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn rust thefuck vscode)
 # measure time: echo "init" && { time (
 source $ZSH/oh-my-zsh.sh
 complete -F __start_kubectl k
@@ -143,6 +143,8 @@ export LC_ALL="en_US.UTF-8"
 export EDITOR="code -w"
 export VISUAL="code -w"
 export GIT_EDITOR="code -w"
+export DO_NOT_TRACK=1
+export TURBO_TELEMETRY_DISABLED=1
 # export BLAS=/usr/local/opt/openblas/lib/libopenblas.a
 # export LAPACK=/usr/local/opt/openblas/lib/libopenblas.a
 # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
@@ -168,8 +170,9 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 # TODO: activate?
 
-. $HOME/.asdf/asdf.sh
-. $HOME/.asdf/completions/asdf.bash
+export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
+
 autoload -U add-zsh-hook
 
 
@@ -215,8 +218,7 @@ export PATH="/usr/local/opt/openssl/bin:$PATH"
 export PATH="/usr/local/opt/curl/bin:$PATH"
 export PATH="/opt/homebrew/opt/unzip/bin:$PATH"
 export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
-
-alias stree='/Applications/SourceTree.app/Contents/Resources/stree'
+export VITEST_MAX_THREADS=200
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
@@ -228,3 +230,11 @@ alias stree='/Applications/SourceTree.app/Contents/Resources/stree'
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+ulimit -n 10240 10240
+ulimit -f unlimited
+
+
+export PATH="/opt/homebrew/opt/curl/bin:$PATH"
+
+. "$HOME/.local/bin/env"

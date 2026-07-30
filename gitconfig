@@ -22,6 +22,7 @@
 	pager = diff-so-fancy | less --tabs=4 -RFX
 	editor = vim
 	excludesfile = ~/.gitignore_global
+	attributesfile = ~/.gitattributes_global
 [rebase]
   autosquash = true
 [include]
@@ -35,6 +36,7 @@
 [push]
 	default = simple
 	followTags = true
+	autoSetupRemote = true
 [commit]
 	gpgsign = true
 #	template = ~/.stCommitMsg
@@ -68,6 +70,7 @@
     stashq = -c commit.gpgsign=false stash
     lol = log --graph --decorate --pretty=oneline --abbrev-commit --all
     mylog = log --pretty=format:'%h %s [%an]' --graph
+	diff-image = "!f() { cd -- \"${GIT_PREFIX:-.}\"; GIT_DIFF_IMAGE_ENABLED=1 git diff \"$@\"; }; f"
 [color "diff-highlight"]
 	oldNormal = red bold
 	oldHighlight = red bold 52
@@ -83,3 +86,7 @@
 	whitespace = red reverse
 [pull]
 	rebase = true
+[diff "lfstext"]
+	textconv = cat
+[merge]
+	ff = only
