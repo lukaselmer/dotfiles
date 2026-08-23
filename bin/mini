@@ -1,0 +1,358 @@
+#!/usr/bin/env bun
+
+// Minifies new screen recordings and screenshots in ~/Documents/screenshots.
+//
+// .mov becomes a small .mp4, .png becomes a .webp, both in "minified", while the untouched
+// original ends up in "originals". "mini" exits once everything is done, "mini poll" keeps
+// watching for new files until Ctrl-C.
+
+import { mkdir, readdir, rename, stat, unlink } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { basename, extname, join } from 'node:path'
+
+async function main() {
+  const mode = parseMode()
+  listenForShutdown()
+  await ensureDirectories()
+  console.log(startupMessage(mode))
+  await minifyPendingFiles(mode)
+  exitWithReport()
+}
+
+function parseMode(): Mode {
+  const [, , argument, ...rest] = process.argv
+  if (rest.length === 0 && !argument) return 'once'
+  if (rest.length === 0 && argument === 'poll') return 'poll'
+  console.error('usage: mini [poll]')
+  process.exit(2)
+}
+
+function listenForShutdown() {
+  process.on('SIGINT', stopAndReport)
+  process.on('SIGTERM', stopAndReport)
+}
+
+async function stopAndReport() {
+  if (run.stopping) process.exit(1)
+  run.stopping = true
+  console.log('\nstopping, restoring files still being minified')
+  for (const child of run.children) child.kill()
+  for (const inFlight of run.inFlight.values()) await cancelInFlight(inFlight)
+  exitWithReport()
+}
+
+async function cancelInFlight(inFlight: InFlightJob) {
+  if (inFlight.target) await removeIfPresent(inFlight.target)
+  await restoreSource(inFlight.job.sourceName)
+}
+
+function exitWithReport() {
+  console.log(`minified ${run.minified} file(s)`)
+  if (run.failed.length > 0) console.error(`failed: ${run.failed.join(', ')}`)
+  process.exit(run.failed.length > 0 ? 1 : 0)
+}
+
+async function ensureDirectories() {
+  for (const directory of [minifiedDir, minifyingDir, originalsDir])
+    await mkdir(directory, { recursive: true })
+}
+
+function startupMessage(mode: Mode) {
+  if (mode === 'poll') return `watching ${screenshotsDir} (ctrl-c to stop)`
+  return `minifying ${screenshotsDir}`
+}
+
+async function minifyPendingFiles(mode: Mode) {
+  while (!run.stopping) {
+    const unsettled = await enqueueSettledFiles()
+    startPending()
+    if (mode === 'once' && isIdle(unsettled)) return
+    await sleep(pollIntervalMs)
+  }
+}
+
+async function enqueueSettledFiles() {
+  let unsettled = 0
+  for (const entry of await readdir(screenshotsDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    if (run.claimed.has(entry.name) || run.ignored.has(entry.name)) continue
+    const job = jobFor(entry.name)
+    if (!job) {
+      ignoreUnrecognized(entry.name)
+      continue
+    }
+    if (!(await hasSettled(job.sourceName))) {
+      unsettled++
+      continue
+    }
+    run.claimed.add(job.sourceName)
+    run.queue.push(job)
+  }
+  return unsettled
+}
+
+function jobFor(sourceName: string): MinifyJob | null {
+  const kind = kindOf(sourceName)
+  const timestamp = timestampOf(sourceName)
+  if (!kind || !timestamp) return null
+  const prefix = kind === 'screenshot' ? 'screenshot' : 'screenRecording'
+  const extension = kind === 'screenshot' ? 'webp' : 'mp4'
+  return { sourceName, kind, minifiedName: `${prefix}${timestamp}.${extension}` }
+}
+
+function kindOf(sourceName: string): JobKind | null {
+  const extension = extname(sourceName).toLowerCase()
+  if (extension === '.mov') return 'recording'
+  if (extension === '.mp4') return 'compressed'
+  if (extension === '.png') return 'screenshot'
+  return null
+}
+
+function timestampOf(sourceName: string) {
+  const match = namePattern.exec(sourceName)
+  if (!match) return null
+  const [, year, month, day, hour, minute, second] = match
+  return `${year}${month}${day}_${hour}${minute}${second}`
+}
+
+function ignoreUnrecognized(name: string) {
+  if (!kindOf(name)) return
+  run.ignored.add(name)
+  console.log(`- ${name} (unrecognized name, skipped)`)
+}
+
+async function hasSettled(name: string) {
+  const stats = await statOrNull(join(screenshotsDir, name))
+  if (!stats) return false
+  const previous = run.snapshots.get(name)
+  if (previous?.size === stats.size && previous.mtimeMs === stats.mtimeMs)
+    return Date.now() - previous.seenAt >= settleMs
+  run.snapshots.set(name, { size: stats.size, mtimeMs: stats.mtimeMs, seenAt: Date.now() })
+  return false
+}
+
+function startPending() {
+  while (!run.stopping && run.active < maxParallel) {
+    const job = run.queue.shift()
+    if (!job) return
+    void runJob(job)
+  }
+}
+
+async function runJob(job: MinifyJob) {
+  const inFlight: InFlightJob = { job, target: null }
+  run.active++
+  run.inFlight.set(job.sourceName, inFlight)
+  try {
+    await minifyFile(inFlight)
+    run.minified++
+  } catch (error) {
+    await recordFailure(job, error)
+  } finally {
+    run.active--
+    run.inFlight.delete(job.sourceName)
+    startPending()
+  }
+}
+
+async function minifyFile(inFlight: InFlightJob) {
+  const { sourceName, minifiedName, kind } = inFlight.job
+  const working = join(minifyingDir, sourceName)
+  await rename(join(screenshotsDir, sourceName), working)
+  const sourceSize = (await stat(working)).size
+  console.log(`→ ${sourceName} (${formatBytes(sourceSize)})`)
+
+  inFlight.target = await reservePath(minifiedDir, minifiedName)
+  await compress(kind, working, inFlight.target)
+  if (kind !== 'compressed') await rename(working, await reservePath(originalsDir, sourceName))
+
+  const targetSize = (await stat(inFlight.target)).size
+  console.log(`✓ ${basename(inFlight.target)} (${formatBytes(sourceSize)} → ${formatBytes(targetSize)})`)
+}
+
+async function reservePath(directory: string, fileName: string) {
+  for (let index = 1; ; index++) {
+    const candidate = join(directory, suffixedName(fileName, index))
+    if (run.reserved.has(candidate)) continue
+    run.reserved.add(candidate)
+    if (!(await statOrNull(candidate))) return candidate
+  }
+}
+
+function suffixedName(fileName: string, index: number) {
+  if (index === 1) return fileName
+  const extension = extname(fileName)
+  return `${fileName.slice(0, -extension.length)}_${index}${extension}`
+}
+
+async function compress(kind: JobKind, source: string, target: string) {
+  try {
+    await encode(kind, source, target)
+  } catch (error) {
+    await removeIfPresent(target)
+    throw error
+  }
+}
+
+async function encode(kind: JobKind, source: string, target: string) {
+  if (kind === 'recording') return await encodeVideo(source, target)
+  if (kind === 'screenshot') return await encodeImage(source, target)
+  await rename(source, target)
+}
+
+async function encodeVideo(source: string, target: string) {
+  await runCommand([
+    'ffmpeg',
+    ...['-hide_banner', '-loglevel', 'error', '-y'],
+    ...['-i', source],
+    ...['-vf', `fps=${videoFps},scale='trunc(min(${videoMaxWidth},iw)/2)*2':-2:flags=lanczos`],
+    ...['-c:v', 'libx264', '-crf', String(videoCrf), '-preset', 'fast', '-pix_fmt', 'yuv420p'],
+    ...['-movflags', '+faststart'],
+    ...['-c:a', 'aac', '-b:a', audioBitrate, '-ac', '2'],
+    target,
+  ])
+}
+
+async function encodeImage(source: string, target: string) {
+  await runCommand([
+    'magick',
+    source,
+    ...['-resize', `${imageMaxWidth}x>`],
+    ...['-quality', String(imageQuality)],
+    ...['-define', 'webp:method=6'],
+    target,
+  ])
+}
+
+async function runCommand(command: string[]) {
+  const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'pipe' })
+  run.children.add(child)
+  try {
+    const errorOutput = await new Response(child.stderr).text()
+    const exitCode = await child.exited
+    if (exitCode !== 0) throw new Error(lastLine(errorOutput) || `${command[0]} exited with ${exitCode}`)
+  } finally {
+    run.children.delete(child)
+  }
+}
+
+async function recordFailure(job: MinifyJob, error: unknown) {
+  if (run.stopping) return
+  run.failed.push(job.sourceName)
+  run.ignored.add(job.sourceName)
+  await restoreSource(job.sourceName)
+  console.error(`✗ ${job.sourceName}: ${messageOf(error)}`)
+}
+
+async function restoreSource(name: string) {
+  const working = join(minifyingDir, name)
+  if (!(await statOrNull(working))) return
+  const original = join(screenshotsDir, name)
+  if (await statOrNull(original)) return
+  await rename(working, original)
+}
+
+function isIdle(unsettled: number) {
+  return unsettled === 0 && run.queue.length === 0 && run.active === 0
+}
+
+async function statOrNull(path: string) {
+  try {
+    return await stat(path)
+  } catch {
+    return null
+  }
+}
+
+async function removeIfPresent(path: string) {
+  if (await statOrNull(path)) await unlink(path)
+}
+
+async function sleep(milliseconds: number) {
+  await new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+function formatBytes(bytes: number) {
+  const megabytes = bytes / 1024 / 1024
+  if (megabytes >= 1) return `${megabytes.toFixed(1)} MB`
+  return `${(bytes / 1024).toFixed(0)} KB`
+}
+
+function lastLine(output: string) {
+  return output.trim().split('\n').at(-1)?.trim() ?? ''
+}
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+const screenshotsDir = join(homedir(), 'Documents', 'screenshots')
+const minifiedDir = join(screenshotsDir, 'minified')
+const minifyingDir = join(screenshotsDir, 'minifying')
+const originalsDir = join(screenshotsDir, 'originals')
+
+const run: MinifyRun = {
+  queue: [],
+  inFlight: new Map(),
+  children: new Set(),
+  claimed: new Set(),
+  ignored: new Set(),
+  reserved: new Set(),
+  snapshots: new Map(),
+  active: 0,
+  minified: 0,
+  failed: [],
+  stopping: false,
+}
+
+const pollIntervalMs = 2000
+const settleMs = 1500
+const maxParallel = 10
+
+const namePattern =
+  /^(?:Screen Recording|Screenshot) \d{2}(\d{2})-(\d{2})-(\d{2}) at (\d{2})\.(\d{2})\.(\d{2})(?: \(\d+\))?\.\w+$/
+
+const videoMaxWidth = 1280
+const videoCrf = 32
+const videoFps = 24
+const audioBitrate = '128k'
+
+const imageMaxWidth = 1920
+const imageQuality = 60
+
+type Mode = 'once' | 'poll'
+
+interface MinifyRun {
+  queue: MinifyJob[]
+  inFlight: Map<string, InFlightJob>
+  children: Set<Bun.Subprocess>
+  claimed: Set<string>
+  ignored: Set<string>
+  reserved: Set<string>
+  snapshots: Map<string, FileSnapshot>
+  active: number
+  minified: number
+  failed: string[]
+  stopping: boolean
+}
+
+interface InFlightJob {
+  job: MinifyJob
+  target: string | null
+}
+
+interface MinifyJob {
+  sourceName: string
+  minifiedName: string
+  kind: JobKind
+}
+
+type JobKind = 'recording' | 'screenshot' | 'compressed'
+
+interface FileSnapshot {
+  size: number
+  mtimeMs: number
+  seenAt: number
+}
+
+await main()
