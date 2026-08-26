@@ -11,6 +11,9 @@ try {
 
 async function main() {
   const credentialsPath = `${homedir()}/.aws/credentials`
+  // Created before any stdout output so raw mode is active before the paste
+  // arrives; otherwise the terminal echoes the paste before we can hide it.
+  const readline = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
   const fileContents = await readFile(credentialsPath, 'utf8')
 
   const originalFileLines = fileContents.split('\n')
@@ -26,7 +29,7 @@ async function main() {
     `Paste the following text here: [arn:aws:sts::...]\naws_access_key_id=...\naws_secret_access_key=...\naws_session_token=...\n\nDon't worry if you copy a bit too much from the top or bottom\n`
   )
 
-  const stdinLines = await readFourLines()
+  const stdinLines = await readFourLines(readline)
 
   console.log()
 
@@ -100,10 +103,11 @@ function mappings() {
 }
 
 /**
+ * @param {Interface} readline
  * @returns {Promise<string[]>}
  */
-function readFourLines() {
-  const readline = createInterface({ input: process.stdin, output: process.stdout })
+function readFourLines(readline) {
+  readline.output = createMutedOutput(process.stdout)
   return new Promise((resolve) => {
     const lines = []
     readline.on('line', (line) => {
@@ -111,6 +115,30 @@ function readFourLines() {
       if (lines.length === 4) waitForRemainingInputAndResolve(resolve, readline, lines)
     })
   })
+}
+
+/**
+ * Wraps stdout so readline's own echo of typed/pasted characters is
+ * swallowed, only forwarding newlines so the cursor still advances. This
+ * keeps credentials off the screen while pasting.
+ * @param {NodeJS.WriteStream} output
+ */
+function createMutedOutput(output) {
+  return new Proxy(output, {
+    get(target, property) {
+      if (property !== 'write') return bindIfFunction(Reflect.get(target, property), target)
+      return (chunk) => (isNewline(chunk) ? target.write('\n') : true)
+    },
+  })
+}
+
+function isNewline(chunk) {
+  const text = typeof chunk === 'string' ? chunk : chunk.toString()
+  return text.includes('\n') || text.includes('\r')
+}
+
+function bindIfFunction(value, target) {
+  return typeof value === 'function' ? value.bind(target) : value
 }
 
 /**
