@@ -124,7 +124,7 @@ HIST_STAMPS="yyyy-mm-dd"
 eval $(/opt/homebrew/bin/brew shellenv)
 FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
 
-plugins=(genpass ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python autojump zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn rust thefuck vscode)
+plugins=(genpass ansible brew emoji git-auto-fetch gnu-utils history git git-flow npm macos screen dircycle cp git-extras python zsh-autosuggestions zsh-syntax-highlighting wakatime kubectl aws universalarchive extract yarn rust thefuck vscode)
 # measure time: echo "init" && { time (
 source $ZSH/oh-my-zsh.sh
 complete -F __start_kubectl k
@@ -246,3 +246,6 @@ ulimit -f unlimited
 export PATH="/opt/homebrew/opt/curl/bin:$PATH"
 
 . "$HOME/.local/bin/env"
+
+# zoxide
+eval "$(zoxide init zsh --cmd j)"
