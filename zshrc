@@ -225,7 +225,7 @@ test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell
 export PATH="/usr/local/opt/openssl/bin:$PATH"
 export PATH="/usr/local/opt/curl/bin:$PATH"
 export PATH="/opt/homebrew/opt/unzip/bin:$PATH"
-export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@1.1)"
+export RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@3)"
 export VITEST_MAX_THREADS=200
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
@@ -246,6 +246,10 @@ ulimit -f unlimited
 export PATH="/opt/homebrew/opt/curl/bin:$PATH"
 
 . "$HOME/.local/bin/env"
+
+# bun completions
+[ -s "/Users/lukaselmer/.bun/_bun" ] && source "/Users/lukaselmer/.bun/_bun"
+export ASDF_NODEJS_AUTO_ENABLE_COREPACK=1
 
 # zoxide
 eval "$(zoxide init zsh --cmd j)"

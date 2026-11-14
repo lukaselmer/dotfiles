@@ -1,3 +1,4 @@
+@microsoft/teams.cli
 firebase-tools
 npm
 prettier
@@ -7,9 +8,9 @@ svgo
 turbo
 ts-node
 typescript
-yarn
 zx
 http-server
+corepack
 
 # these would be nice, but not worth the risk / dependencies
 # vtop
